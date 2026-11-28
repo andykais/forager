@@ -37,6 +37,8 @@
     PlayPauseMedia: () => {
       paused = !paused
     },
+    NextVideoFrame: () => step_video_frame(1),
+    PrevVideoFrame: () => step_video_frame(-1),
     OpenMedia: () => {
       /*
       // TODO we need to be aware of the focus when making this call. Currently this will take over hitting "Enter" on the search bar
@@ -71,6 +73,32 @@
     },
   })
 
+  // browsers have no native frame stepping, so we derive frame boundaries from the framerate ffprobe reported.
+  // Like mpv, stepping a frame pauses playback.
+  function step_video_frame(direction: 1 | -1) {
+    const media_response = controller.runes.media_selections.current_selection.media_response
+    if (!dialog.open || !video_element) return
+    if (media_response?.media_type !== 'media_file') return
+    if (media_response.media_file.media_type !== 'VIDEO') return
+
+    const { framerate, duration } = media_response.media_file
+    if (!(framerate > 0)) {
+      throw new Error(`Cannot step frames on media reference ${media_response.media_reference.id} with framerate ${framerate}`)
+    }
+
+    video_element.pause()
+    paused = true
+
+    const last_frame_index = Math.max(0, Math.ceil(duration * framerate) - 1)
+    // a small tolerance keeps float error from placing a frame boundary timestamp in the previous frame
+    const current_frame_index = Math.floor(video_element.currentTime * framerate + FRAME_INDEX_TOLERANCE)
+    const target_frame_index = Math.min(Math.max(current_frame_index + direction, 0), last_frame_index)
+    // seek to the middle of the target frame so the browser cannot round onto a neighboring frame
+    const target_time = (target_frame_index + 0.5) / framerate
+    video_element.currentTime = Math.min(target_time, duration)
+  }
+  const FRAME_INDEX_TOLERANCE = 0.01
+
   let filmstrip_thumbnails
   let filmstrip_height = 50
 
@@ -103,6 +131,7 @@
 
 
   let dialog: HTMLDialogElement
+  let video_element: HTMLVideoElement | undefined = $state()
   let fullscreen_container: HTMLDivElement
   let animation_width = $state(0)
   let animation_progress = $state(0)
@@ -129,6 +158,7 @@
             src={media_url} alt="">
         {:else if controller.runes.media_selections.current_selection.media_response.media_file.media_type === 'VIDEO'}
           <video
+            bind:this={video_element}
             bind:clientWidth={animation_width}
             class="object-contain outline-none {media_fit_classes}"
             autoplay

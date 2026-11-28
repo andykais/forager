@@ -16,6 +16,8 @@ type KeybindAction =
   | 'ToggleFullScreen'
   | 'PlayPauseMedia'
   | 'ToggleVideoMute'
+  | 'NextVideoFrame'
+  | 'PrevVideoFrame'
   | 'ToggleMediaControls'
   | 'ToggleSidebar'
   | 'Star0'

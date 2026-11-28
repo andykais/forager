@@ -83,6 +83,9 @@ export const PackagesConfig = z.object({
       ToggleFullScreen: Keybind('KeyF'),
       PlayPauseMedia: Keybind('Space'),
       ToggleVideoMute: Keybind('KeyM'),
+      // mirrors mpv's frame-step (.) and frame-back-step (,)
+      NextVideoFrame: Keybind('Period'),
+      PrevVideoFrame: Keybind('Comma'),
       ToggleMediaControls: Keybind('Ctrl-C'),
 
       Search: Keybind('Slash'),
