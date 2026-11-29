@@ -83,9 +83,10 @@ export const PackagesConfig = z.object({
       ToggleFullScreen: Keybind('KeyF'),
       PlayPauseMedia: Keybind('Space'),
       ToggleVideoMute: Keybind('KeyM'),
-      // mirrors mpv's frame-step (.) and frame-back-step (,)
+      // tapping mirrors mpv's frame-step (.) and frame-back-step (,). Holding plays the video forward/backward
       NextVideoFrame: Keybind('Period'),
       PrevVideoFrame: Keybind('Comma'),
+      FastForwardVideo: Keybind('Shift-Period'),
       ToggleMediaControls: Keybind('Ctrl-C'),
 
       Search: Keybind('Slash'),

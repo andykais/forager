@@ -18,6 +18,7 @@ type KeybindAction =
   | 'ToggleVideoMute'
   | 'NextVideoFrame'
   | 'PrevVideoFrame'
+  | 'FastForwardVideo'
   | 'ToggleMediaControls'
   | 'ToggleSidebar'
   | 'Star0'
@@ -32,11 +33,14 @@ interface KeybindActionEventDetail {
 }
 type KeybindActionEvent = CustomEvent<KeybindActionEventDetail>
 type KeybindActionListener = (e: KeybindActionEvent) => void
+type KeybindReleaseListener = () => void
 
 export class Keybinds {
   public emitter: EventTarget
   public disabled: boolean
   #keybind_mapper: Map<string, KeybindAction> | undefined
+  // keyed by KeyboardEvent.code, so releasing a modifier before the key still releases the action the key started
+  #held_actions = new Map<string, KeybindAction>()
   #config: Config | undefined
 
   // this function is for some user ergonomics.
@@ -102,6 +106,21 @@ export class Keybinds {
     })
   }
 
+  // release handlers fire when the key that triggered an action is released (or the window loses focus)
+  public component_listen_release(handlers: Partial<Record<KeybindAction, KeybindReleaseListener>>) {
+    onMount(() => {
+      for (const [keybind_event, handler] of Object.entries(handlers)) {
+        this.emitter.addEventListener(`release:${keybind_event}`, handler)
+      }
+
+      return () => {
+        for (const [keybind_event, handler] of Object.entries(handlers)) {
+          this.emitter.removeEventListener(`release:${keybind_event}`, handler)
+        }
+      }
+    })
+  }
+
   public listen(event: KeybindAction, handler: KeybindActionListener) {
     this.emitter.addEventListener(event, handler as EventListener)
     return handler
@@ -131,11 +150,28 @@ export class Keybinds {
     const code = this.#get_keybind_code(keys_down.join('-'))
     const action = this.#keybind_mapper.get(code)
     if (action) {
+      this.#held_actions.set(e.code, action)
       this.emitter.dispatchEvent(new CustomEvent(action, {
         detail: {
           data: { keyboard_event: e }
         }
       }))
+    }
+  }
+
+  public release_handler = (e: KeyboardEvent) => {
+    const action = this.#held_actions.get(e.code)
+    if (!action) return
+    this.#held_actions.delete(e.code)
+    this.emitter.dispatchEvent(new CustomEvent(`release:${action}`))
+  }
+
+  // keyup events never arrive for keys held while the window loses focus
+  public release_all_handler = () => {
+    const actions = [...this.#held_actions.values()]
+    this.#held_actions.clear()
+    for (const action of actions) {
+      this.emitter.dispatchEvent(new CustomEvent(`release:${action}`))
     }
   }
 
