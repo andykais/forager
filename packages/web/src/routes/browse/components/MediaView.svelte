@@ -112,6 +112,10 @@
 
   // A tap steps a single frame. Once the key starts repeating (it is being held), the video plays in that direction until the key is released
   function on_video_frame_key(keyboard_event: KeyboardEvent, direction: 1 | -1, hold_playback_rate: number) {
+    // Some platforms send a fresh (non-repeat) keydown for a held key when a modifier is pressed or released mid-hold.
+    // That is not a new tap, so it must not step a frame (which would pause the hold). Shift speed changes are handled separately
+    if (video_hold) return
+
     if (!keyboard_event.repeat) {
       step_video_frame(direction)
     } else if (!video_hold) {
