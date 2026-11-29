@@ -19,6 +19,7 @@ type KeybindAction =
   | 'NextVideoFrame'
   | 'PrevVideoFrame'
   | 'FastForwardVideo'
+  | 'RewindVideo'
   | 'ToggleMediaControls'
   | 'ToggleSidebar'
   | 'Star0'

@@ -40,6 +40,7 @@
     NextVideoFrame: e => on_video_frame_key(e.detail.data.keyboard_event, 1, 1),
     PrevVideoFrame: e => on_video_frame_key(e.detail.data.keyboard_event, -1, 1),
     FastForwardVideo: e => on_video_frame_key(e.detail.data.keyboard_event, 1, 2),
+    RewindVideo: e => on_video_frame_key(e.detail.data.keyboard_event, -1, 2),
     OpenMedia: () => {
       /*
       // TODO we need to be aware of the focus when making this call. Currently this will take over hitting "Enter" on the search bar
@@ -78,6 +79,22 @@
     NextVideoFrame: () => stop_video_hold(),
     PrevVideoFrame: () => stop_video_hold(),
     FastForwardVideo: () => stop_video_hold(),
+    RewindVideo: () => stop_video_hold(),
+  })
+
+  // while a video hold is active, Shift switches between normal and double speed
+  const HOLD_SHIFT_PLAYBACK_RATE = 2
+  $effect(() => {
+    const on_shift = (e: KeyboardEvent) => {
+      if (e.key !== 'Shift' || !video_hold) return
+      set_video_hold_rate(e.type === 'keydown' ? HOLD_SHIFT_PLAYBACK_RATE : 1)
+    }
+    window.addEventListener('keydown', on_shift)
+    window.addEventListener('keyup', on_shift)
+    return () => {
+      window.removeEventListener('keydown', on_shift)
+      window.removeEventListener('keyup', on_shift)
+    }
   })
 
   function current_video() {
@@ -128,9 +145,18 @@
     element.currentTime = Math.min((frame_index + 0.5) / framerate, duration)
   }
 
+  interface ReverseVideoHold {
+    direction: 'reverse'
+    element: HTMLVideoElement
+    animation_frame: number
+    playback_rate: number
+    // reverse playback position is computed from this anchor, which moves whenever the playback rate changes
+    anchor_wall_time: number
+    anchor_media_time: number
+  }
   type VideoHold =
     | { direction: 'forward', element: HTMLVideoElement }
-    | { direction: 'reverse', element: HTMLVideoElement, animation_frame: number }
+    | ReverseVideoHold
   let video_hold: VideoHold | null = null
 
   function start_video_hold(direction: 1 | -1, playback_rate: number) {
@@ -150,9 +176,14 @@
     // Seeks are skipped while the previous one is still decoding, which drops frames rather than falling behind real time
     element.pause()
     paused = true
-    const start_wall_time = performance.now()
-    const start_media_time = element.currentTime
-    const hold: VideoHold = { direction: 'reverse', element, animation_frame: 0 }
+    const hold: ReverseVideoHold = {
+      direction: 'reverse',
+      element,
+      animation_frame: 0,
+      playback_rate,
+      anchor_wall_time: performance.now(),
+      anchor_media_time: element.currentTime,
+    }
     const tick = () => {
       if (video_hold !== hold) return
       if (element !== video_element || !dialog.open) {
@@ -160,8 +191,7 @@
         return
       }
       if (!element.seeking) {
-        const elapsed_seconds = (performance.now() - start_wall_time) / 1000 * playback_rate
-        const target_frame_index = Math.max(0, get_frame_index(start_media_time - elapsed_seconds, framerate))
+        const target_frame_index = Math.max(0, get_frame_index(get_reverse_media_time(hold), framerate))
         if (target_frame_index !== get_frame_index(element.currentTime, framerate)) {
           seek_to_frame(element, target_frame_index, framerate, duration)
         }
@@ -170,6 +200,22 @@
     }
     video_hold = hold
     hold.animation_frame = requestAnimationFrame(tick)
+  }
+
+  function get_reverse_media_time(hold: ReverseVideoHold) {
+    const elapsed_seconds = (performance.now() - hold.anchor_wall_time) / 1000
+    return hold.anchor_media_time - elapsed_seconds * hold.playback_rate
+  }
+
+  function set_video_hold_rate(playback_rate: number) {
+    if (!video_hold) return
+    if (video_hold.direction === 'forward') {
+      video_hold.element.playbackRate = playback_rate
+      return
+    }
+    video_hold.anchor_media_time = get_reverse_media_time(video_hold)
+    video_hold.anchor_wall_time = performance.now()
+    video_hold.playback_rate = playback_rate
   }
 
   function stop_video_hold() {
