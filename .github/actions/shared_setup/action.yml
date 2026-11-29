@@ -5,11 +5,12 @@ description: 'Sets up deno, ffmpeg, install and cache dependencies'
 inputs:
   DENO_VERSION:
     default: '2.9'
+  # linux/windows builds come from BtbN/FFmpeg-Builds, which only publishes the latest point release of each major version
   FFMPEG_VERSION:
-    default: '9.0'
-  # macOS arm builds come from osxexperts.net, which names releases differently (e.g. ffmpeg9arm.zip)
+    default: '9.1'
+  # macOS arm builds come from osxexperts.net, which names releases differently (e.g. ffmpeg91arm.zip) and only keeps the latest
   FFMPEG_VERSION_MACOS:
-    default: '9'
+    default: '91'
   DENO_DIR:
     default: 'deno_dependency_cache'
 

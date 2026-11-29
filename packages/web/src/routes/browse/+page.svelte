@@ -33,5 +33,7 @@
 
 <svelte:window
   on:keydown|capture={controller.keybinds.handler}
+  on:keyup|capture={controller.keybinds.release_handler}
+  on:blur={controller.keybinds.release_all_handler}
   bind:innerHeight={dimensions.heights.screen} 
 />
