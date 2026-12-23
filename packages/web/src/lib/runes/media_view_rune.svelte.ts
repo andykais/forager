@@ -15,6 +15,12 @@ export class MediaViewRune extends Rune {
   media_type!: MediaResponse['media_type'] | 'grouped'
   state = $state<State>()
   current_view: model_types.View
+  /**
+   * Populated for results returned from `forager.series.search`, which carry a
+   * `series_index`. Set type-safely by {@linkcode MediaListRune} rather than
+   * cast, so the field is only present where core guarantees it.
+   */
+  series_index: number | undefined = undefined
 
   protected constructor(client: BaseController['client'], media_response: MediaResponse) {
     super(client)
@@ -129,9 +135,8 @@ export class MediaSeriesRune extends MediaViewRune {
 
   public override async load_detailed_view() {
     if (this.state!.full_thumbnails) return
-    const series = await forager.series.get({series_id: media_response.media_reference.id })
+    const series = await this.client.forager.series.get({series_id: this.media_reference.id })
     this.state!.full_thumbnails = series.thumbnails
-    const series_items = await forager.media.search({query: {series_id: media_response.media_reference.id }})
     // TODO attach series items
   }
 
@@ -197,6 +202,8 @@ export class MediaGroupRune extends MediaViewRune {
       return "w-full h-full"
     } else {
       const media = this.grouped_state.media_list[0]
+      // a group's preview can be a whole series, which has no dimensions of its own
+      if (media.media_type === 'media_series') return "w-full"
       if (media.media_file.width > media.media_file.height) {
         // its long edge is wide
         return "w-full"

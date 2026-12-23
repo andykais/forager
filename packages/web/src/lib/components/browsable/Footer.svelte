@@ -1,10 +1,10 @@
 <script lang="ts">
   import * as theme from '$lib/theme.ts'
-  import type { BrowseController } from '../controller.ts'
+  import type { BrowsableController } from '$lib/base_controller.ts'
   import * as contexts from '$lib/contexts/index.ts'
 
-  let {height = $bindable()}: {height: number} = $props()
-  const controller = contexts.controller.get<BrowseController>()
+  let { height = $bindable() }: { height: number } = $props()
+  const controller = contexts.controller.get<BrowsableController>()
 
 
   function human_readable_number(n: number) {
@@ -66,8 +66,8 @@
         min={50}
         max={500}
         value={controller.runes.settings.ui.media_list.thumbnail_size}
-        oninput={e => {
-          controller.runes.settings.set('ui.media_list.thumbnail_size', e.target.value)
+        oninput={(e) => {
+          controller.runes.settings.set('ui.media_list.thumbnail_size', (e.target as HTMLInputElement).value)
         }}>
       <span>{controller.runes.settings.ui.media_list.thumbnail_size}px</span>
     </div>
@@ -77,7 +77,7 @@
       <button
         title="Toggle thumbnail shape"
         class="rounded-sm bg-gray-800 px-2 text-slate-400 hover:bg-gray-600"
-        onclick={e => {
+        onclick={(e) => {
           const updated_shape = controller.runes.settings.ui.media_list.thumbnail_shape === 'square'
             ? 'original'
             : 'square'

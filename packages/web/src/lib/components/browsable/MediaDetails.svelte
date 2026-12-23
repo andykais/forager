@@ -7,21 +7,21 @@
   import SearchLink from './SearchLink.svelte'
   import Tag from '$lib/components/Tag.svelte'
   import Icon from '$lib/components/Icon.svelte'
-  import {XCircle, MagnifyingGlassPlus, ArrowTopRightOnSquare, Trash, TrashOutline} from '$lib/icons/mod.ts'
+  import { MagnifyingGlassPlus, ArrowTopRightOnSquare, TrashOutline } from '$lib/icons/mod.ts'
   import * as parsers from '$lib/parsers.ts'
 
-  import { BrowseController } from '../controller.ts'
+  import type { BrowsableController } from '$lib/base_controller.ts'
   import * as contexts from '$lib/contexts/index.ts'
 
-  const controller = contexts.controller.get<BrowseController>()
-  let {dimensions, media_selections, settings, queryparams} = controller.runes
+  const controller = contexts.controller.get<BrowsableController>()
+  let { dimensions, media_selections, settings, queryparams } = controller.runes
 
   let new_tag_str = $state<string>('')
 
   type TagRecord = ReturnType<Forager['tag']['search']>['results'][0]
   let sorted_tags: [string, TagRecord[]][] = $derived.by(() => {
     const grouped_tags: Record<string, TagRecord[]> = {}
-    media_selections.current_selection.media_response?.tags.map(t => {
+    media_selections.current_selection.media_response?.tags.map((t) => {
       if (grouped_tags[t.group] === undefined) {
         grouped_tags[t.group] = []
       }
@@ -29,13 +29,13 @@
       grouped_tags[t.group].push(t)
     })
 
-    const entries =  Object.entries(grouped_tags).sort((a, b) => a[0].localeCompare(b[0]))
+    const entries = Object.entries(grouped_tags).sort((a, b) => a[0].localeCompare(b[0]))
 
     entries.sort((a, b) => {
-      const a_index = settings.ui.sidebar.tags.order.findIndex(match => {
+      const a_index = settings.ui.sidebar.tags.order.findIndex((match) => {
         return match.group === a[0]
       })
-      const b_index = settings.ui.sidebar.tags.order.findIndex(match => {
+      const b_index = settings.ui.sidebar.tags.order.findIndex((match) => {
         return match.group === b[0]
       })
       if (a_index !== -1 && b_index !== -1) {
@@ -51,9 +51,9 @@
   })
 
   controller.keybinds.component_listen({
-    ToggleSidebar: e => {
+    ToggleSidebar: (e) => {
       settings.set('ui.sidebar.hide', !settings.ui.sidebar.hide)
-    }
+    },
   })
 </script>
 
@@ -64,23 +64,25 @@
 >
   <form
     class="pl-1 pr-3"
-    onsubmit={async e => {
+    onsubmit={async (e) => {
       e.preventDefault()
       let media_info = undefined
-      let tags: {add: string[]} | undefined
+      let tags: { add: string[] } | undefined
       if (new_tag_str) {
-        tags = {add: [new_tag_str]}
+        tags = { add: [new_tag_str] }
       }
       media_selections.current_selection.media_response!.update(media_info, tags)
       new_tag_str = ''
     }}
-    >
+  >
     {#if media_selections.current_selection.media_response}
-      <MediaDetailEntry        label="Views"
-        content={media_selections.current_selection.media_response.media_reference.view_count}/>
+      <MediaDetailEntry
+        label="Views"
+        content={media_selections.current_selection.media_response.media_reference.view_count} />
 
-      <MediaDetailEntry        label="Stars"
-        content={media_selections.current_selection.media_response.media_reference.stars}/>
+      <MediaDetailEntry
+        label="Stars"
+        content={media_selections.current_selection.media_response.media_reference.stars} />
 
       <label class="text-green-50" for="tags"><span>Tags</span></label>
       {#each sorted_tags as tag_group_entry, tag_entry_index (tag_group_entry[0])}
@@ -96,24 +98,27 @@
               title="Remove from media"
               type="button"
               onclick={async () => {
-                await media_selections.current_selection.media_response!.update(undefined, {remove: [`${tag.group}:${tag.name}`]})
+                await media_selections.current_selection.media_response!.update(undefined, { remove: [`${tag.group}:${tag.name}`] })
               }}>
               <Icon class="stroke-green-50 hover:stroke-green-300" data={TrashOutline} stroke_width={1.5} size="20px" color="none" />
             </button>
             <SearchLink
               class="hover:cursor-pointer"
-              title="Apply to search"              params={queryparams.merge({tags: parsers.Tag.encode(tag)})}>
+              title="Apply to search"
+              params={queryparams.merge({ tags: parsers.Tag.encode(tag) })}>
               <Icon class="fill-green-50 hover:fill-green-300" data={MagnifyingGlassPlus} size="20px" color="none" />
             </SearchLink>
             <SearchLink
               class="hover:cursor-pointer"
-              title="Start new search"              params={{...queryparams.DEFAULTS, search_string: parsers.Tag.encode(tag)}}>
+              title="Start new search"
+              params={{ ...queryparams.DEFAULTS, search_string: parsers.Tag.encode(tag) }}>
               <Icon class="fill-green-50 hover:fill-green-300" data={ArrowTopRightOnSquare} size="20px" color="none" />
             </SearchLink>
           </div>
         {/each}
       {/each}
-      <TagAutoCompleteInput        sort_by="updated_at"
+      <TagAutoCompleteInput
+        sort_by="updated_at"
         bind:search_string={new_tag_str}
         placeholder=""
         kind="details"
@@ -121,42 +126,50 @@
       />
       <input type="submit" class='hidden'>
 
-      <MediaDetailEntry        editable
+      <MediaDetailEntry
+        editable
         hide_if_null
         label="Title"
-        content={media_selections.current_selection.media_response.media_reference.title}/>
+        content={media_selections.current_selection.media_response.media_reference.title} />
 
-      <MediaDetailEntry        editable
+      <MediaDetailEntry
+        editable
         hide_if_null
         label="Description"
-        content={media_selections.current_selection.media_response.media_reference.description}/>
+        content={media_selections.current_selection.media_response.media_reference.description} />
 
-      <MediaDetailEntry        editable
+      <MediaDetailEntry
+        editable
         hide_if_null
         label="Created"
         type="datetime-local"
-        content={media_selections.current_selection.media_response.media_reference.source_created_at}/>
+        content={media_selections.current_selection.media_response.media_reference.source_created_at} />
 
       <!-- TODO we should support datetimes in @andykais/ts-rpc -->
-      <MediaDetailEntry        editable
+      <MediaDetailEntry
+        editable
         label="Added"
         type="datetime-local"
-        content={media_selections.current_selection.media_response.media_reference.created_at}/>
+        content={media_selections.current_selection.media_response.media_reference.created_at} />
 
-      <MediaDetailEntry        hide_if_null
+      <MediaDetailEntry
+        hide_if_null
         label="Source URL"
-        content={media_selections.current_selection.media_response.media_reference.source_url}/>
+        content={media_selections.current_selection.media_response.media_reference.source_url} />
 
-      <MediaDetailEntry        hide_if_null
+      <MediaDetailEntry
+        hide_if_null
         label="Metadata"
-        content={media_selections.current_selection.media_response.media_reference.metadata}/>
+        content={media_selections.current_selection.media_response.media_reference.metadata} />
 
       {#if media_selections.current_selection.media_response.media_type === 'media_file'}
-        <MediaDetailEntry          label="File"
-          content={media_selections.current_selection.media_response.media_file.filepath}/>
+        <MediaDetailEntry
+          label="File"
+          content={media_selections.current_selection.media_response.media_file.filepath} />
 
-        <MediaDetailEntry          label="Filename"
-          content={path.basename(media_selections.current_selection.media_response.media_file.filepath)}/>
+        <MediaDetailEntry
+          label="Filename"
+          content={path.basename(media_selections.current_selection.media_response.media_file.filepath)} />
       {/if}
 
     {:else}
