@@ -7,9 +7,6 @@ inputs:
     default: '2.9'
   FFMPEG_VERSION:
     default: '9.1'
-  # macOS arm builds come from osxexperts.net, which names releases differently (e.g. ffmpeg91arm.zip)
-  FFMPEG_VERSION_MACOS:
-    default: '91'
   DENO_DIR:
     default: 'deno_dependency_cache'
 
@@ -22,9 +19,17 @@ runs:
         deno-version: "${{ inputs.DENO_VERSION }}"
 
     - name: Setup FFmpeg
+      if: runner.os != 'macOS'
       uses: AnimMouse/setup-ffmpeg@v1
       with:
-        version: "${{ runner.os == 'macOS' && inputs.FFMPEG_VERSION_MACOS || inputs.FFMPEG_VERSION }}"
+        version: "${{ inputs.FFMPEG_VERSION }}"
+
+    # setup-ffmpeg downloads macOS arm builds from osxexperts.net, which CI can no longer reach.
+    # Homebrew cannot pin a version, so this installs its current ffmpeg
+    - name: Setup FFmpeg (macOS)
+      if: runner.os == 'macOS'
+      run: brew install ffmpeg && ffmpeg -version
+      shell: bash
 
     - name: Cache Deno dependencies 
       uses: actions/cache@v6
