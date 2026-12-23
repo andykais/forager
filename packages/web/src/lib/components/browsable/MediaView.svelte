@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { BrowseController } from '../controller.ts'
+  import type { BrowsableController } from '$lib/base_controller.ts'
   import * as contexts from '$lib/contexts/index.ts'
 
   // TODO wire this into settings
@@ -10,7 +10,7 @@
     is_fullscreen = document.fullscreenElement === fullscreen_container
   }
 
-  const controller = contexts.controller.get<BrowseController>()
+  const controller = contexts.controller.get<BrowsableController>()
   let paused = $state(false)
 
   const media_fit_classes = $derived.by(() => {
@@ -85,7 +85,7 @@
       update(_video_source_url: string) {
         animation_progress = 0
         node.load()
-      }
+      },
     }
   }
 

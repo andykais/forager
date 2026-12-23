@@ -1,12 +1,16 @@
 import type { Config } from '$lib/server/config.ts'
-import {BaseController} from '$lib/base_controller.ts'
-import {create_focuser, SettingsRune, MediaListRune } from '$lib/runes/index.ts'
-import { create_dimensional_rune } from './runes/dimensions.svelte.ts'
-import { MediaSelectionsRune } from './runes/media_selections.svelte.ts'
+import { BrowsableController } from '$lib/base_controller.ts'
+import {
+  create_focuser,
+  SettingsRune,
+  MediaListRune,
+  MediaSelectionsRune,
+  create_dimensional_rune,
+} from '$lib/runes/index.ts'
 import { QueryParamsManager } from './runes/queryparams.svelte.ts'
 
 
-class BrowseController extends BaseController {
+class BrowseController extends BrowsableController {
   runes: {
     media_list: MediaListRune
     focus: ReturnType<typeof create_focuser>
@@ -19,7 +23,7 @@ class BrowseController extends BaseController {
   public constructor(config: Config) {
     super(config)
 
-    const media_list_rune = new MediaListRune(this.client, this.settings)
+    const media_list_rune = new MediaListRune(this.client)
     this.runes = {
       media_list: media_list_rune,
       focus: create_focuser(),

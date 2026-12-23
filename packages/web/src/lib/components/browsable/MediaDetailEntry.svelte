@@ -5,7 +5,7 @@
   let props: {
     label: string
     content: string | number | Date | null | Json
-    type?: "text" | "datetime-local"
+    type?: 'text' | 'datetime-local'
     editable?: boolean
     hide_if_null?: boolean
   } = $props()

@@ -1,5 +1,5 @@
-import { Actions, type MediaSeriesResponse, type SeriesSearchResponse, type UpdateEditor } from '~/actions/lib/base.ts'
-import { inputs, outputs, parsers } from '~/inputs/mod.ts'
+import { Actions, type MediaGroupResponse, type MediaSeriesResponse, type SeriesSearchResponse, type UpdateEditor } from '~/actions/lib/base.ts'
+import { inputs, parsers } from '~/inputs/mod.ts'
 import type * as result_types from '~/models/lib/result_types.ts'
 import * as errors from '~/lib/errors.ts'
 import * as torm from '@torm/sqlite'
@@ -48,7 +48,7 @@ class SeriesActions extends Actions {
 
     const transaction_result = transaction()
     // no thumbnails should exist yet, so we give it limit: 0
-    return this.#get_media_series_response({series_id: transaction_result.media_reference.id })
+    return this.get_media_series_response({series_id: transaction_result.media_reference.id }, 0)
   }
 
   public update = (series_id: number, media_info?: inputs.MediaInfo, tags?: inputs.Tag[], editing?: UpdateEditor): MediaSeriesResponse => {
@@ -76,7 +76,7 @@ class SeriesActions extends Actions {
     })
 
     transaction()
-    return this.#get_media_series_response({series_id: parsed.series_id})
+    return this.get_media_series_response({series_id: parsed.series_id}, 0)
   }
 
   public upsert = (media_info?: inputs.MediaSeriesInfo, tags?: inputs.Tag[]): MediaSeriesResponse => {
@@ -141,7 +141,7 @@ class SeriesActions extends Actions {
 
   public get = (params: inputs.SeriesGet): MediaSeriesResponse => {
     const parsed = parsers.SeriesGet.parse(params)
-    return this.#get_media_series_response(parsed)
+    return this.get_media_series_response(parsed, 0)
   }
 
   public search = (params: inputs.SeriesSearch): result_types.PaginatedResult<SeriesSearchResponse> => {
@@ -187,15 +187,14 @@ class SeriesActions extends Actions {
     }
   }
 
-  #get_media_series_response(params: outputs.SeriesGet): MediaSeriesResponse {
-    const media_reference = this.models.MediaReference.select_one_media_series({id: params.series_id, media_series_name: params.series_name})
-    const tags = this.models.Tag.select_all({media_reference_id: media_reference.id})
-    return {
-      media_type: 'media_series',
-      media_reference,
-      tags,
-      thumbnails: this.models.MediaThumbnail.select_many({series_id: media_reference.id, limit: 0}),
-    }
+  /**
+    * Group the media inside a single series by the values of a tag group (e.g. group the media in a series by its "artist" tag).
+    *
+    * Mirrors {@linkcode MediaActions.prototype.group}, but every group is scoped to `query.series_id`.
+    */
+  public group = (params: inputs.SeriesSearchGroupBy): result_types.PaginatedResult<MediaGroupResponse> => {
+    const parsed = parsers.SeriesSearchGroupBy.parse(params)
+    return this.media_group(parsed)
   }
 
   #map_series_records_to_responses(records: ReturnType<Actions['models']['MediaReference']['select_many_series']>, thumbnail_limit: number, keypoint_tag_id: number | undefined): SeriesSearchResponse[] {
